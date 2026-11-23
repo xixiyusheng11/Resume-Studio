@@ -1,0 +1,5 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 工作台视觉语言在 workspace.css，简历纸张在 paper.css，打印在 print.css */

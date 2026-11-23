@@ -1,0 +1,109 @@
+/* 浏览器打印导出：文本可选、体积最小的 PDF 路径（推荐用于投递） */
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  body > #app,
+  body > #app .app-shell {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* 工作台背景层与交互部件不参与打印 */
+  .app-shell::before,
+  .app-shell::after,
+  .app-header,
+  .editor-column,
+  .design-rail,
+  .preview-toolbar,
+  .preview-meta,
+  .preview-empty,
+  .page-guide,
+  .undo-bar,
+  .splitter,
+  .pane-strip,
+  .pane-toggle,
+  .rail-collapse,
+  .el-message,
+  .el-message-box,
+  .el-overlay,
+  .el-popper {
+    display: none !important;
+  }
+
+  .app-main {
+    display: block !important;
+    height: auto !important;
+  }
+
+  .preview-column {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+  }
+
+  .preview-stage {
+    padding: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+    transform: none !important;
+    background: none !important;
+    height: auto !important;
+  }
+
+  .preview-stage::before {
+    display: none !important;
+  }
+
+  /* 预览容器带着缩放用的内联宽高，打印时必须还原成纸张自身尺寸 */
+  .preview-stage > div {
+    height: auto !important;
+    width: auto !important;
+    margin: 0 !important;
+    transition: none !important;
+  }
+
+  .preview-zoom-wrapper {
+    transform: none !important;
+    width: auto !important;
+  }
+
+  .rp-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    width: 210mm !important;
+    min-height: auto !important;
+    page-break-after: auto;
+  }
+
+  .rp-entry,
+  .rp-section-title,
+  .rp-bullet {
+    break-inside: avoid;
+  }
+
+  .rp-section {
+    break-inside: auto;
+  }
+
+  .rp-header {
+    break-inside: avoid;
+  }
+
+  /* 打印时隐藏交互元素 */
+  .no-print {
+    display: none !important;
+  }
+}

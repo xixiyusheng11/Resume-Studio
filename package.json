@@ -1,0 +1,44 @@
+{
+  "name": "one-stop-resume-builder",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Resume Studio 简历工作台：32 套职业模板、实时 A4 预览、自由个性化排版，导出 PDF / DOCX / Markdown",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "serve:subpath": "node scripts/serve-subpath.mjs",
+    "manual": "node scripts/build-manual.mjs && node scripts/build-manual-pdf.mjs",
+    "verify": "node scripts/verify-desktop.mjs && node scripts/verify-mobile.mjs",
+    "verify:full": "node scripts/verify-desktop.mjs && node scripts/verify-layout.mjs && node scripts/verify-interact.mjs && node scripts/verify-exports.mjs && node scripts/verify-mobile.mjs",
+    "verify:manual": "node scripts/verify-manual.mjs"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "docx": "^9.1.0",
+    "element-plus": "^2.9.1",
+    "html-to-image": "^1.11.13",
+    "jspdf": "^4.2.1",
+    "markdown-it": "^14.1.0",
+    "pinia": "^2.3.0",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "autoprefixer": "^10.4.20",
+    "pdf-lib": "^1.17.1",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8",
+    "vue-tsc": "^2.2.0"
+  }
+}

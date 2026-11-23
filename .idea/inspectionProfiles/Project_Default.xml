@@ -1,0 +1,25 @@
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Project Default" />
+    <inspection_tool class="PyPackageRequirementsInspection" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="ignoredPackages">
+        <list>
+          <option value="fastapi" />
+          <option value="uvicorn" />
+          <option value="SQLAlchemy" />
+          <option value="PyMySQL" />
+          <option value="alembic" />
+          <option value="pydantic" />
+          <option value="pydantic-settings" />
+          <option value="email-validator" />
+          <option value="PyJWT" />
+          <option value="pwdlib" />
+          <option value="redis" />
+          <option value="pytest" />
+          <option value="httpx" />
+          <option value="python-multipart" />
+        </list>
+      </option>
+    </inspection_tool>
+  </profile>
+</component>
