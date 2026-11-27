@@ -79,6 +79,15 @@ export const CAREERS: Career[] = [
     emphasis: ['建模与评估闭环', '业务指标提升']
   },
   {
+    id: 'agent-dev',
+    label: 'AI Agent 开发',
+    group: '数据与算法',
+    aliases: ['AI Agent 开发工程师', '智能体开发工程师', '大模型应用开发工程师'],
+    recommendedTech: ['Python', 'LangChain', 'LangGraph', 'MCP', '提示词工程', '函数调用与工具编排', '大模型应用', '向量检索', '多智能体协作', 'FastAPI', 'Docker', 'Git', '数据结构与算法'],
+    recommendedTags: ['Agent 编排', 'RAG 全链路', '工具调用', '多智能体', '评测闭环'],
+    emphasis: ['Agent 架构与任务规划', 'RAG 检索质量与评测闭环', '工具生态与线上稳定性']
+  },
+  {
     id: 'pm',
     label: '产品经理',
     group: '产品与设计',

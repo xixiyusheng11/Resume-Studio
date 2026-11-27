@@ -3,10 +3,10 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { cropImage, loadImage } from '@/utils/image'
 
-const props = defineProps<{ modelValue: boolean; src: string }>()
+const props = defineProps<{ modelValue: boolean; src: string; aspect?: number }>()
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void
-  (e: 'done', dataUrl: string, shape: 'square' | 'circle'): void
+  (e: 'done', dataUrl: string, shape: 'square' | 'circle', aspect: number): void
 }>()
 
 const STAGE = 300
@@ -25,11 +25,14 @@ const shape = ref<'square' | 'circle'>('square')
 const dragging = ref(false)
 const loading = ref(false)
 
+/** 圆形证件照强制 1:1，其他规格按传入的高宽比拉伸裁剪框 */
+const stageH = computed(() => (shape.value === 'circle' ? STAGE : Math.round(STAGE * (props.aspect ?? 1))))
+
 /** 图片显示尺寸（含缩放） */
 const fitScale = computed(() => {
   const { w, h } = natural.value
   if (!w || !h) return 1
-  return Math.max(STAGE / w, STAGE / h)
+  return Math.max(STAGE / w, stageH.value / h)
 })
 const display = computed(() => {
   const s = fitScale.value * zoom.value
@@ -65,7 +68,7 @@ function clampX(v: number) {
   return Math.min(bound, Math.max(-bound, v))
 }
 function clampY(v: number) {
-  const bound = Math.max(0, (display.value.h - STAGE) / 2)
+  const bound = Math.max(0, (display.value.h - stageH.value) / 2)
   return Math.min(bound, Math.max(-bound, v))
 }
 
@@ -94,17 +97,18 @@ const imgStyle = computed(() => ({
   width: `${display.value.w}px`,
   height: `${display.value.h}px`,
   left: `${(STAGE - display.value.w) / 2 + offset.value.x}px`,
-  top: `${(STAGE - display.value.h) / 2 + offset.value.y}px`
+  top: `${(stageH.value - display.value.h) / 2 + offset.value.y}px`
 }))
 
 async function confirm() {
   // 屏幕坐标 -> 原图像素坐标
   const imgLeft = (STAGE - display.value.w) / 2 + offset.value.x
-  const imgTop = (STAGE - display.value.h) / 2 + offset.value.y
-  const size = STAGE / display.value.s
+  const imgTop = (stageH.value - display.value.h) / 2 + offset.value.y
+  const w = STAGE / display.value.s
+  const h = stageH.value / display.value.s
   try {
-    const out = await cropImage(props.src, { x: -imgLeft, y: -imgTop, size }, { output: OUTPUT, shape: shape.value })
-    emit('done', out, shape.value)
+    const out = await cropImage(props.src, { x: -imgLeft, y: -imgTop, size: w, height: h }, { output: OUTPUT, shape: shape.value })
+    emit('done', out, shape.value, stageH.value / STAGE)
     visible.value = false
   } catch (err: any) {
     ElMessage.error(err?.message || '裁剪失败')
@@ -118,7 +122,7 @@ void imgEl
     <div v-loading="loading" class="flex flex-col items-center gap-3">
       <div
         class="relative overflow-hidden rounded-md border border-slate-200 bg-slate-50 select-none"
-        :style="{ width: `${STAGE}px`, height: `${STAGE}px`, cursor: dragging ? 'grabbing' : 'grab' }"
+        :style="{ width: `${STAGE}px`, height: `${stageH}px`, cursor: dragging ? 'grabbing' : 'grab' }"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
@@ -153,7 +157,7 @@ void imgEl
           <el-radio-button value="square">方形</el-radio-button>
           <el-radio-button value="circle">圆形</el-radio-button>
         </el-radio-group>
-        <span class="text-xs text-slate-400">拖动图片调整位置，输出 {{ OUTPUT }}×{{ OUTPUT }}</span>
+        <span class="text-xs text-slate-400">拖动图片调整位置，输出 {{ OUTPUT }}×{{ Math.round(OUTPUT * stageH / STAGE) }}</span>
       </div>
     </div>
 

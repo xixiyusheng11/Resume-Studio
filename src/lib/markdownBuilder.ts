@@ -67,7 +67,7 @@ export function buildMarkdown(doc: ResumeDoc, options: MarkdownOptions = {}): st
   out.push(`# ${doc.name}`)
   if (doc.headline) out.push('', `**${doc.headline}${doc.years ? ` ｜ ${doc.years}` : ''}**`)
 
-  if (doc.contactLine) out.push('', doc.contactLine.replace(/\s+/g, ' '))
+  if (doc.contacts.length) out.push('', doc.contacts.map((c) => `${c.label}：${c.value}`).join(' ｜ '))
   if (options.includePhoto && doc.photo) out.push('', `![证件照](${doc.photo})`)
 
   out.push('')

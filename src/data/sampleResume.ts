@@ -71,13 +71,15 @@ export function createEmptyResume(): ResumeData {
   }
 }
 
-export type SamplePersona = 'backend' | 'product' | 'design' | 'finance'
+export type SamplePersona = 'backend' | 'agent' | 'product' | 'design' | 'finance'
 
 /** 让「载入示例」与当前职业方向一致，而不是固定给后端 */
 export function personaForCareer(careerId: string): SamplePersona {
   const map: Partial<Record<string, SamplePersona>> = {
     backend: 'backend',
     fullstack: 'backend',
+    'agent-dev': 'agent',
+    algorithm: 'agent',
     pm: 'product',
     design: 'design',
     finance: 'finance'
@@ -87,6 +89,7 @@ export function personaForCareer(careerId: string): SamplePersona {
 
 export const SAMPLE_PERSONAS: { id: SamplePersona; label: string; desc: string }[] = [
   { id: 'backend', label: '后端工程师', desc: '3 年经验 · 交易链路 · 技术岗模板' },
+  { id: 'agent', label: 'AI Agent 工程师', desc: '3 年经验 · 智能体与 RAG · 技术模板' },
   { id: 'product', label: '产品经理', desc: '5 年经验 · B 端增长 · 色带模板' },
   { id: 'design', label: 'UI/UX 设计师', desc: '4 年经验 · 设计系统 · 侧栏模板' },
   { id: 'finance', label: '财务分析', desc: '6 年经验 · 预算与建模 · 衬线模板' }
@@ -118,7 +121,9 @@ export function createSampleResume(persona: SamplePersona = 'backend'): ResumeDa
         ? designSample(base)
         : persona === 'finance'
           ? financeSample(base)
-          : backendSample(base)
+          : persona === 'agent'
+            ? agentSample(base)
+            : backendSample(base)
 
   // 自定义模块统一带 custom: 前缀，并保证出现在模块顺序里（否则不会渲染）
   sample.customSections = sample.customSections.map((s) => ({
@@ -260,6 +265,141 @@ function backendSample(base: ResumeData): ResumeData {
       '3 年后端开发经验，长期负责交易链路的接口设计与性能优化，习惯用数据说明改动带来的收益。能独立完成从方案设计、编码到监控告警的闭环，跨部门沟通顺畅；持续在个人博客沉淀源码与系统设计笔记。',
     meta: {
       ...metaForDesign('tech-backend'),
+      sectionOrder: ['skills', 'experience', 'projects', 'education', 'awards', 'summary']
+    }
+  }
+}
+
+function agentSample(base: ResumeData): ResumeData {
+  return {
+    ...base,
+    basic: {
+      ...base.basic,
+      name: '陆嘉树',
+      jobIntention: 'AI Agent 开发工程师',
+      phone: '136-8888-2301',
+      email: 'lujiashu@example.com',
+      city: '北京',
+      website: 'https://lujiashu.dev',
+      github: 'https://github.com/lujiashu',
+      jobStatus: '在职-考虑机会',
+      expectedSalary: '25-35K',
+      yearsOfExperience: '3 年经验',
+      photo: null,
+      photoShape: 'square'
+    },
+    careerId: 'agent-dev',
+    techs: [
+      { name: 'Python', category: 'language', proficiency: '掌握' },
+      { name: 'LangChain', category: 'ai', proficiency: '掌握' },
+      { name: 'LangGraph', category: 'ai', proficiency: '掌握' },
+      { name: 'MCP', category: 'ai', proficiency: '熟悉' },
+      { name: '提示词工程', category: 'ai', proficiency: '掌握' },
+      { name: '函数调用与工具编排', category: 'ai', proficiency: '掌握' },
+      { name: '大模型应用', category: 'ai', proficiency: '掌握' },
+      { name: '向量检索', category: 'ai', proficiency: '熟悉' },
+      { name: '多智能体协作', category: 'ai', proficiency: '熟悉' },
+      { name: 'FastAPI', category: 'backend', proficiency: '掌握' },
+      { name: 'Redis', category: 'database', proficiency: '熟悉' },
+      { name: 'PostgreSQL', category: 'database', proficiency: '熟悉' },
+      { name: 'Docker', category: 'devops', proficiency: '熟悉' },
+      { name: 'Git', category: 'devops', proficiency: '掌握' }
+    ],
+    skillTags: [
+      { id: 't1', label: 'Agent 编排' },
+      { id: 't2', label: 'RAG 全链路' },
+      { id: 't3', label: '工具调用' },
+      { id: 't4', label: '评测闭环' }
+    ],
+    skillLines: [],
+    educations: [
+      {
+        id: 'e1',
+        school: '北京邮电大学',
+        major: '人工智能',
+        degree: '本科',
+        startDate: '2018.09',
+        endDate: '2022.06',
+        detail: '主修课程：机器学习、自然语言处理、数据结构、分布式系统；GPA 3.8/4.0'
+      }
+    ],
+    experiences: [
+      {
+        id: 'x1',
+        company: '某 AI 科技公司 · 智能体产品部',
+        role: 'AI Agent 开发工程师',
+        startDate: '2024.06',
+        endDate: '至今',
+        bullets: [
+          '主导企业级多智能体助手架构设计，基于 LangGraph 实现任务规划、状态持久化与人工确认节点，复杂任务完成率从 61% 提升至 89%',
+          '设计 MCP 工具接入层，把 40+ 业务接口统一封装为智能体可调用工具，新工具接入周期从 5 天缩短到 1 天',
+          '搭建 Agent 评测集与回归流水线（成功率、幻觉率、延迟、成本四项指标），版本迭代回归时间下降 70%',
+          '优化上下文管理与检索策略，长对话 Token 成本下降 38%，知识检索命中率提升至 92%'
+        ]
+      },
+      {
+        id: 'x2',
+        company: '某互联网公司 · 大模型应用组',
+        role: '后端开发工程师（大模型方向）',
+        startDate: '2022.07',
+        endDate: '2024.05',
+        bullets: [
+          '从 0 搭建知识库 RAG 问答服务：文档切分、向量化、混合检索加重排序，问答准确率从 68% 提升至 91%',
+          '实现 Function Calling 结构化输出与失败重试机制，工具调用异常率降到 1.2% 以下',
+          '基于 FastAPI + Redis 封装模型网关，支持多模型路由与限流，平均首字响应 420ms'
+        ]
+      }
+    ],
+    projects: [
+      {
+        id: 'p1',
+        name: '行业智能体编排平台',
+        role: '核心开发',
+        startDate: '2025.01',
+        endDate: '2025.08',
+        techStack: 'Python, LangGraph, MCP, FastAPI, PostgreSQL, Docker',
+        description:
+          '面向交付团队的低代码智能体编排平台，支持可视化工作流、工具市场与运行观测，已承载 12 条业务线、60+ 个智能体在线运行。',
+        highlights: [
+          '设计有向图执行引擎与断点续跑机制，长任务中断后恢复成功率 100%',
+          '落地工具沙箱与权限白名单，越权调用全部拦截，上线以来零安全事故',
+          '接入链路追踪与运行看板，问题定位时间从小时级降到分钟级'
+        ],
+        link: 'https://github.com/lujiashu/agent-orchestrator'
+      },
+      {
+        id: 'p2',
+        name: '多模态文档问答助手',
+        role: '独立开发',
+        startDate: '2024.08',
+        endDate: '2024.12',
+        techStack: 'LangChain, Milvus, Qwen, Rerank',
+        description: '支持 PDF、表格与图片解析的私有知识库问答工具，覆盖内部 3 万+ 文档，日均提问 4 千次。',
+        highlights: [
+          '实现版面感知切分与父子文档索引，长表格类问题召回率提升 27%',
+          '引入假设文档检索与重排序组合策略，Top-3 命中率从 74% 提升至 92%'
+        ],
+        link: ''
+      }
+    ],
+    awards: [
+      { id: 'a1', name: 'AI Agent 创新应用大赛一等奖', date: '2025.07', issuer: '世界人工智能大会组委会' },
+      { id: 'a2', name: 'Kaggle LLM 应用赛道银牌', date: '2024.02', issuer: 'Kaggle' }
+    ],
+    customSections: [
+      section('证书与资质', 'entry', [
+        ['阿里云 ACP 人工智能工程师', '阿里云', '2024.03', ''],
+        ['CET-6', '', '2021.06', '可流畅阅读英文论文与官方文档']
+      ]),
+      section('技术输出', 'list', [
+        ['开源项目', '', '', 'agent-orchestrator 累计 1.2k Star，被 3 家企业用于生产工作流'],
+        ['技术专栏', '', '', '发布 30+ 篇智能体架构与 RAG 优化文章，累计阅读 25 万']
+      ])
+    ],
+    summary:
+      '3 年大模型应用与 Agent 开发经验，完整经历智能体产品从架构设计、工具生态到评测闭环的落地过程，习惯用任务成功率、幻觉率与 Token 成本衡量每一轮优化。能独立交付多智能体编排、RAG 全链路与 MCP 工具接入，持续把前沿方案沉淀为开源与写作。',
+    meta: {
+      ...metaForDesign('tech-ai'),
       sectionOrder: ['skills', 'experience', 'projects', 'education', 'awards', 'summary']
     }
   }

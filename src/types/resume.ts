@@ -85,6 +85,8 @@ export interface BasicInfo {
   /** 证件照：只保存在本机草稿里（dataURL），不会上传到任何服务器 */
   photo: string | null
   photoShape: 'square' | 'circle'
+  /** 证件照高宽比（1=1:1 方图，1.4=一寸/二寸 5:7，1.2857=小二寸 7:9），默认 1 */
+  photoAspect?: number
 }
 
 export type Degree = '大专' | '本科' | '硕士' | '博士' | '高中/中专'

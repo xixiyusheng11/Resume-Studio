@@ -135,3 +135,151 @@ describe('Markdown 源码 -> 简历回写', () => {
     expect(() => store.applyMarkdown('# 只有姓名\n')).toThrow()
   })
 })
+
+describe('MD 源码的空格与带标签联系方式', () => {
+  it('整行带标签联系方式逐项解析，不产生提醒', () => {
+    const sample = createSampleResume()
+    const md = [
+      '# 张三',
+      '',
+      '**前端开发工程师 ｜ 3年**',
+      '',
+      '电话：13800000000 ｜ 邮箱：zs@example.com ｜ 城市：上海 ｜ 求职状态：应届毕业生 ｜ 期望薪资：20K ｜ 个人网站：zs.dev ｜ GitHub：github.com/zs',
+      '',
+      '---',
+      '',
+      '## 自我评价',
+      '',
+      '可以。'
+    ].join('\n')
+    const plan = parseResumeMarkdown(md, sample)
+    expect(plan.warnings, plan.warnings.join('；')).toEqual([])
+    expect(plan.basic).toMatchObject({
+      name: '张三',
+      jobIntention: '前端开发工程师',
+      yearsOfExperience: '3年',
+      phone: '13800000000',
+      email: 'zs@example.com',
+      city: '上海',
+      jobStatus: '应届毕业生',
+      expectedSalary: '20K',
+      website: 'zs.dev',
+      github: 'github.com/zs'
+    })
+  })
+
+  it('无法识别的标签按冒号后的内容归类并提醒', () => {
+    const sample = createSampleResume()
+    const plan = parseResumeMarkdown('# 李四\n\n微信：https://wx.example.com/a\n\n## 自我评价\n\nx\n', sample)
+    expect(plan.warnings.join('；')).toContain('无法识别字段「微信」')
+    expect(plan.basic.website).toBe('https://wx.example.com/a')
+  })
+
+  it('正文 / 要点 / 技能句 / 自定义条目的空格原样保留并进入导出', () => {
+    const store = useResumeStore()
+    store.importJson(JSON.stringify(createSampleResume()))
+    const md = [
+      '# 王五',
+      '',
+      '## 自我评价',
+      '',
+      '主导  3 个项目（核心作者）',
+      '',
+      '## 工作 / 实习经历',
+      '',
+      '### A 公司 · 后端  ` [2020-01 – 至今] `',
+      '',
+      '- 负责  A 模块  与 B 模块',
+      '',
+      '## 专业技能',
+      '',
+      '- 熟悉  Vue  与  TypeScript',
+      '',
+      '## 证书清单',
+      '',
+      '- 软件设计师：  2023 年取得',
+      ''
+    ].join('\n')
+    store.applyMarkdown(md)
+    expect(store.data.summary).toBe('主导  3 个项目（核心作者）')
+    expect(store.data.experiences[0].bullets).toEqual(['负责  A 模块  与 B 模块'])
+    expect(store.data.skillLines[0].text).toBe('熟悉  Vue  与  TypeScript')
+    const custom = store.data.customSections.find((s) => s.title === '证书清单')
+    expect(custom?.items[0]).toMatchObject({ title: '软件设计师', detail: '  2023 年取得' })
+
+    const rebuilt = buildMarkdown(store.doc)
+    expect(rebuilt).toContain('主导  3 个项目（核心作者）')
+    expect(rebuilt).toContain('- 负责  A 模块  与 B 模块')
+    expect(rebuilt).toContain('- 熟悉  Vue  与  TypeScript')
+  })
+
+  it('求职状态不在预设选项内时原样写入并提醒', () => {
+    const sample = createSampleResume()
+    const plan = parseResumeMarkdown('# 赵六\n\n求职状态：看看机会\n\n## 自我评价\n\nx\n', sample)
+    expect(plan.basic.jobStatus).toBe('看看机会')
+    expect(plan.warnings.join('；')).toContain('不在预设选项内')
+  })
+
+  it('删掉带标签栏目会隐藏该栏目并清空值，重新写上即恢复展示', () => {
+    const store = useResumeStore()
+    store.importJson(JSON.stringify(createSampleResume('backend')))
+    const md = buildMarkdown(store.doc)
+    expect(md).toContain('求职状态：')
+    const reduced = md.replace(/\s*｜\s*求职状态：[^｜\n]*/, '')
+    expect(reduced).not.toContain('求职状态：')
+
+    const plan = store.applyMarkdown(reduced)
+    expect(plan.warnings.join('；')).toContain('已移除「求职状态」')
+    expect(store.data.meta.fields.jobStatus).toBe(false)
+    expect(store.data.basic.jobStatus).toBe('')
+    expect(store.doc.contacts.some((c) => c.label === '求职状态')).toBe(false)
+
+    store.applyMarkdown(reduced.replace('邮箱：', '求职状态：应届毕业生 ｜ 邮箱：'))
+    expect(store.data.meta.fields.jobStatus).toBe(true)
+    expect(store.data.basic.jobStatus).toBe('应届毕业生')
+    expect(store.doc.contacts.some((c) => c.label === '求职状态')).toBe(true)
+  })
+
+  it('整行联系方式删除后不再展示任何联系栏目', () => {
+    const store = useResumeStore()
+    store.importJson(JSON.stringify(createSampleResume('backend')))
+    const stripped = buildMarkdown(store.doc)
+      .split('\n')
+      .filter((l) => !/^(电话|手机|邮箱|城市|现居|求职状态|期望薪资|薪资|个人网站|网站|主页|GitHub|github)：/.test(l))
+      .join('\n')
+    store.applyMarkdown(stripped)
+    expect(store.doc.contacts.length).toBe(0)
+    expect(store.data.meta.fields.phone).toBe(false)
+    expect(store.data.meta.fields.email).toBe(false)
+    expect(store.data.basic.email).toBe('')
+    // 模块正文不受影响
+    expect(store.doc.sections.length).toBeGreaterThan(0)
+  })
+
+  it('老格式无标签联系行只猜归类，不动任何栏目开关', () => {
+    const store = useResumeStore()
+    store.importJson(JSON.stringify(createSampleResume('backend')))
+    const fieldsBefore = { ...store.data.meta.fields }
+    const legacy = ['# 旧格式', '', '13800000000 ｜ old@example.com ｜ 北京', '', '---', '', '## 自我评价', '', 'x'].join('\n')
+    store.applyMarkdown(legacy)
+    expect(store.data.basic.email).toBe('old@example.com')
+    expect(store.data.basic.phone).toBe('13800000000')
+    expect(store.data.meta.fields).toEqual(fieldsBefore)
+    expect(store.doc.contacts.some((c) => c.label === '求职状态')).toBe(fieldsBefore.jobStatus !== false)
+  })
+
+  it('标题行删掉「｜ 年限」即隐藏工作年限，补回即恢复', () => {
+    const store = useResumeStore()
+    store.importJson(JSON.stringify(createSampleResume('backend')))
+    const md = buildMarkdown(store.doc)
+    const noYears = md.replace(/^(\*\*[^*｜]+)\s*｜\s*[^*｜]+(\*\*)$/m, '$1$2')
+    expect(noYears).not.toBe(md)
+    store.applyMarkdown(noYears)
+    expect(store.data.meta.fields.years).toBe(false)
+    expect(store.data.basic.yearsOfExperience).toBe('')
+
+    store.applyMarkdown(noYears.replace(/^(\*\*[^*｜]+)(\*\*)$/m, '$1 ｜ 5年$2'))
+    expect(store.data.meta.fields.years).toBe(true)
+    expect(store.data.basic.yearsOfExperience).toBe('5年')
+  })
+})

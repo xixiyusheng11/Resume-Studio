@@ -16,7 +16,7 @@ export const DESIGNS: DesignPreset[] = [
     desc: '无装饰纯文字流，靠字号与字重分层，机读解析最稳',
     bestFor: '网申系统 / 转行 / 应届海投',
     group: '通用机读',
-    careers: ['other', 'backend', 'frontend', 'pm', 'hr', 'civil'],
+    careers: ['other', 'backend', 'frontend', 'agent-dev', 'pm', 'hr', 'civil'],
     singleColumn: true,
     tokens: {
       layout: 'single',
@@ -317,7 +317,7 @@ export const DESIGNS: DesignPreset[] = [
     desc: '深海蓝 + 两列联系方式，指标口径与数据链路分块呈现',
     bestFor: '数仓 / BI / 数据平台',
     group: '技术研发',
-    careers: ['data', 'algorithm', 'backend'],
+    careers: ['data', 'algorithm', 'agent-dev', 'backend'],
     singleColumn: true,
     tokens: {
       layout: 'single',
@@ -344,7 +344,7 @@ export const DESIGNS: DesignPreset[] = [
     desc: '梅紫主色 + 宽字距标题，论文与模型成果有独立位置',
     bestFor: '机器学习 / NLP / 大模型应用',
     group: '技术研发',
-    careers: ['algorithm', 'data', 'research'],
+    careers: ['algorithm', 'agent-dev', 'data', 'research'],
     singleColumn: true,
     tokens: {
       layout: 'single',

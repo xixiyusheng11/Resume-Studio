@@ -117,16 +117,20 @@ export function buildDocument(resume: ResumeData): ResumeDoc {
   const visible = (key: keyof typeof fields) => fields[key] !== false
 
   const contacts = [
-    { label: '电话', value: resume.basic.phone, show: visible('phone') },
-    { label: '邮箱', value: resume.basic.email, show: visible('email') },
-    { label: '城市', value: resume.basic.city, show: visible('city') },
-    { label: '求职状态', value: resume.basic.jobStatus, show: visible('jobStatus') },
-    { label: '期望薪资', value: resume.basic.expectedSalary, show: visible('expectedSalary') },
-    { label: '个人网站', value: resume.basic.website, show: visible('website') },
-    { label: 'GitHub', value: resume.basic.github, show: visible('github') }
+    { key: 'phone' as const, label: '电话', value: resume.basic.phone, show: visible('phone') },
+    { key: 'email' as const, label: '邮箱', value: resume.basic.email, show: visible('email') },
+    { key: 'city' as const, label: '城市', value: resume.basic.city, show: visible('city') },
+    { key: 'jobStatus' as const, label: '求职状态', value: resume.basic.jobStatus, show: visible('jobStatus') },
+    { key: 'expectedSalary' as const, label: '期望薪资', value: resume.basic.expectedSalary, show: visible('expectedSalary') },
+    { key: 'website' as const, label: '个人网站', value: resume.basic.website, show: visible('website') },
+    { key: 'github' as const, label: 'GitHub', value: resume.basic.github, show: visible('github') }
   ]
     .filter((c) => c.show && !!c.value)
-    .map(({ label, value }) => ({ label, value }))
+    .map(({ key, label, value }) => ({
+      label,
+      value,
+      showLabel: design.showContactLabels && design.contactLabelFields[key] !== false
+    }))
 
   const techGroups = groupTechs(resume.techs)
   const skillTagLabels = resume.skillTags.map((t) => t.label).filter(Boolean)
@@ -221,6 +225,7 @@ export function buildDocument(resume: ResumeData): ResumeDoc {
     years: visible('years') ? resume.basic.yearsOfExperience : '',
     photo: showPhoto ? resume.basic.photo : null,
     photoShape: resume.basic.photoShape === 'circle' ? 'circle' : design.photoShape,
+    photoAspect: resume.basic.photoShape === 'circle' ? 1 : resume.basic.photoAspect ?? 1,
     summary: resume.summary,
     sections,
     skillLines: resume.skillLines.map((l) => l.text),

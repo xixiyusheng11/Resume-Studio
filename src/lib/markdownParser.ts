@@ -6,6 +6,7 @@ import type {
   Degree,
   EducationItem,
   ExperienceItem,
+  FieldKey,
   JobStatus,
   Proficiency,
   ProjectItem,
@@ -15,6 +16,7 @@ import type {
   SkillTag
 } from '@/types/resume'
 import { PROFICIENCIES } from '@/types/resume'
+import { FIELD_LABELS } from '@/types/design'
 import { TECH_CATEGORIES, findTech } from '@/data/techCatalog'
 import { uid } from '@/utils/id'
 import { SECTION_TITLES, sectionTitle } from './documentModel'
@@ -37,6 +39,11 @@ export interface MarkdownApplyPlan {
   sectionOrder: string[]
   /** 内置模块标题与标准标题不一致时记录的改名 */
   titles: Record<string, string>
+  /**
+   * 栏目开关：联系方式行使用「标签：」格式（或整行被删）时，
+   * 出现 -> true、被删 -> false；未出现且本来就没有值的字段不动。
+   */
+  fieldVisibility: Partial<Record<FieldKey, boolean>>
   warnings: string[]
 }
 
@@ -54,6 +61,20 @@ function backtickItems(raw: string): string[] {
   const ticks = [...raw.matchAll(/`([^`]+)`/g)].map((m) => m[1].trim())
   if (ticks.length) return ticks.filter(Boolean)
   return raw.split(/[,，、/|\s]+/).map((s) => s.trim()).filter(Boolean)
+}
+
+/** 去掉首尾空白行，但保留每行内部与行尾的空格（所见即所得） */
+function trimBlankLines(parts: string[]): string {
+  const arr = [...parts]
+  while (arr.length && !arr[0].trim()) arr.shift()
+  while (arr.length && !arr[arr.length - 1].trim()) arr.pop()
+  return arr.join('\n')
+}
+
+/** 取「- 」列表项之后的原文，保留内部与行尾空格 */
+function bulletContent(raw: string): string {
+  const at = raw.indexOf('- ')
+  return at >= 0 ? raw.slice(at + 2) : raw.trim()
 }
 
 /** 时间区间还原：`2021-09 – 至今` -> ['2021-09', '至今']；只拆 en dash，避免误伤日期里的连字符 */
@@ -75,7 +96,7 @@ function parseEntries(lines: string[], mode: 'first' | 'last' = 'last'): RawEntr
   const textParts: string[] = []
 
   const flushText = () => {
-    if (cur) cur.text = textParts.join('\n').trim()
+    if (cur) cur.text = trimBlankLines(textParts)
     textParts.length = 0
   }
 
@@ -101,38 +122,113 @@ function parseEntries(lines: string[], mode: 'first' | 'last' = 'last'): RawEntr
     const trimmed = line.trim()
     if (!trimmed) continue
     if (trimmed.startsWith('**技术栈**：')) {
-      cur.tags = backtickItems(trimmed.slice('**技术栈**：'.length))
+      const at = line.indexOf('**技术栈**：')
+      cur.tags = backtickItems(line.slice(at + '**技术栈**：'.length))
     } else if (trimmed.startsWith('**链接**：')) {
-      cur.link = trimmed.slice('**链接**：'.length).trim()
+      const at = line.indexOf('**链接**：')
+      cur.link = line.slice(at + '**链接**：'.length)
     } else if (trimmed.startsWith('- ')) {
-      cur.bullets.push(trimmed.slice(2).trim())
+      cur.bullets.push(bulletContent(line))
     } else {
-      textParts.push(trimmed)
+      textParts.push(line)
     }
   }
   flushText()
   return entries
 }
 
-function parseContactToken(token: string, basic: Partial<BasicInfo>, warnings: string[]) {
-  const t = token.trim()
+/** 头部联系方式的字段标签 -> BasicInfo 键；无标签的老格式继续走内容猜测 */
+const CONTACT_LABEL_KEYS: Record<string, keyof BasicInfo> = {
+  电话: 'phone',
+  手机: 'phone',
+  邮箱: 'email',
+  城市: 'city',
+  现居: 'city',
+  求职状态: 'jobStatus',
+  状态: 'jobStatus',
+  期望薪资: 'expectedSalary',
+  薪资: 'expectedSalary',
+  个人网站: 'website',
+  网站: 'website',
+  主页: 'website',
+  GitHub: 'github',
+  github: 'github',
+  工作年限: 'yearsOfExperience',
+  年限: 'yearsOfExperience'
+}
+
+/** BasicInfo 键 -> 对应的「展示栏目」开关键（meta.fields） */
+const BASIC_KEY_TO_FIELD: Partial<Record<keyof BasicInfo, FieldKey>> = {
+  phone: 'phone',
+  email: 'email',
+  city: 'city',
+  jobStatus: 'jobStatus',
+  expectedSalary: 'expectedSalary',
+  website: 'website',
+  github: 'github',
+  yearsOfExperience: 'years'
+}
+
+/** 联系方式行里可增删的栏目，years 走标题行、photo 走编辑区，不在其中 */
+const CONTACT_LINE_FIELDS: { basic: keyof BasicInfo; field: FieldKey }[] = (
+  ['phone', 'email', 'city', 'jobStatus', 'expectedSalary', 'website', 'github'] as (keyof BasicInfo)[]
+).map((basic) => ({ basic, field: BASIC_KEY_TO_FIELD[basic]! }))
+
+interface ContactCtx {
+  /** 在 MD 中出现过的栏目 */
+  seen: Set<FieldKey>
+  /** 联系方式行是否使用了「标签：」格式 */
+  labeled: boolean
+}
+
+function parseContactToken(token: string, basic: Partial<BasicInfo>, warnings: string[], ctx: ContactCtx) {
+  let t = token.trim()
   if (!t) return
+  const ci = t.indexOf('：')
+  if (ci > 0) {
+    const label = t.slice(0, ci).trim()
+    const value = t.slice(ci + 1).trim()
+    const key = CONTACT_LABEL_KEYS[label]
+    if (key) {
+      ctx.labeled = true
+      // 「求职状态：」留空 = 删除该栏目：不写值、不记 seen，由末尾统一置为隐藏
+      if (!value) return
+      if (key === 'jobStatus' && !(JOB_STATUSES as string[]).includes(value)) {
+        warnings.push(`求职状态「${value}」不在预设选项内，已原样写入`)
+      }
+      ;(basic as Record<string, unknown>)[key] = value
+      const field = BASIC_KEY_TO_FIELD[key]
+      if (field) ctx.seen.add(field)
+      return
+    }
+    warnings.push(`无法识别字段「${label}」，已按内容猜测归类`)
+    t = value
+  }
+  // 无标签的老格式：按内容猜测归类，猜中的栏目同样视为「在 MD 中出现」
   if (t.includes('@')) {
     basic.email = t
+    ctx.seen.add('email')
   } else if (/github\.com/i.test(t)) {
     basic.github = t
+    ctx.seen.add('github')
   } else if (/^https?:\/\//i.test(t) || /^www\./i.test(t)) {
     basic.website = t
+    ctx.seen.add('website')
   } else if ((JOB_STATUSES as string[]).includes(t)) {
     basic.jobStatus = t as JobStatus
+    ctx.seen.add('jobStatus')
   } else if (/\d+\s*年/.test(t)) {
     basic.yearsOfExperience = t
+    ctx.seen.add('years')
   } else if (/\d+\s*[kK千万]/.test(t) || /面议|薪/.test(t)) {
     basic.expectedSalary = t
+    ctx.seen.add('expectedSalary')
   } else if (/^[\d+\-()（）\s]{5,}$/.test(t)) {
     basic.phone = t
+    ctx.seen.add('phone')
   } else if (!basic.city) {
     basic.city = t
+    ctx.seen.add('city')
   } else {
     warnings.push(`联系方式「${t}」无法归类，已忽略`)
   }
@@ -143,11 +239,13 @@ function parseSkillsBody(lines: string[], plan: MarkdownApplyPlan) {
     const line = raw.trim()
     if (!line) continue
     if (line.startsWith('**关键词**：')) {
-      plan.skillTags = backtickItems(line.slice('**关键词**：'.length)).map((label) => ({ id: uid('tag'), label }))
+      plan.skillTags = backtickItems(raw.slice(raw.indexOf('**关键词**：') + '**关键词**：'.length)).map((label) => ({ id: uid('tag'), label }))
       continue
     }
     if (!line.startsWith('- ')) continue
+    // 分组行按修剪后的文本匹配，普通技能句保留用户原始空格
     const body = line.slice(2).trim()
+    const bodyRaw = bulletContent(raw)
     const groupMatch = body.match(/^\*\*(.+?)\*\*：(.*)$/)
     const category = groupMatch ? TECH_CATEGORIES.find((c) => c.label === groupMatch[1]) : undefined
     if (groupMatch && category) {
@@ -165,7 +263,7 @@ function parseSkillsBody(lines: string[], plan: MarkdownApplyPlan) {
         plan.techs.push({ name, category: known?.category ?? category.id, proficiency })
       }
     } else {
-      plan.skillLines.push({ id: uid('line'), text: body, source: 'md', edited: true })
+      plan.skillLines.push({ id: uid('line'), text: bodyRaw, source: 'md', edited: true })
     }
   }
 }
@@ -231,6 +329,7 @@ export function parseResumeMarkdown(md: string, current: ResumeData): MarkdownAp
     customSections: [],
     sectionOrder: [],
     titles: {},
+    fieldVisibility: {},
     warnings: []
   }
 
@@ -255,7 +354,7 @@ export function parseResumeMarkdown(md: string, current: ResumeData): MarkdownAp
     plan.sectionOrder.push(key)
 
     if (key === 'summary') {
-      plan.summary = sectionLines.join('\n').trim()
+      plan.summary = trimBlankLines(sectionLines)
     } else if (key === 'skills') {
       parseSkillsBody(sectionLines, plan)
     } else if (key === 'education') {
@@ -274,17 +373,16 @@ export function parseResumeMarkdown(md: string, current: ResumeData): MarkdownAp
         kind === 'entry'
           ? parseEntries(sectionLines).map(toCustomItem)
           : sectionLines
-              .map((l) => l.trim())
-              .filter((l) => l.startsWith('- '))
+              .filter((l) => l.trim().startsWith('- '))
               .map((l) => {
-                const text = l.slice(2).trim()
+                const text = bulletContent(l)
                 const ci = text.indexOf('：')
                 return {
                   id: uid('item'),
                   title: ci > 0 ? text.slice(0, ci).trim() : '',
                   subtitle: '',
                   period: '',
-                  detail: ci > 0 ? text.slice(ci + 1).trim() : text,
+                  detail: ci > 0 ? text.slice(ci + 1) : text,
                   bullets: []
                 }
               })
@@ -300,6 +398,10 @@ export function parseResumeMarkdown(md: string, current: ResumeData): MarkdownAp
     sectionTitleRaw = ''
     sectionLines = []
   }
+
+  const contactCtx: ContactCtx = { seen: new Set(), labeled: false }
+  let contactLines = 0
+  let headlineSeen = false
 
   for (const line of lines) {
     if (line.startsWith('## ')) {
@@ -321,10 +423,14 @@ export function parseResumeMarkdown(md: string, current: ResumeData): MarkdownAp
       continue
     }
     if (/^\*\*[^*]+\*\*$/.test(trimmed)) {
+      headlineSeen = true
       const inner = trimmed.slice(2, -2)
-      const [intention, years] = inner.split('｜').map((s) => s.trim())
+      const [intention, years] = inner.split(/[|｜]/).map((s) => s.trim())
       plan.basic.jobIntention = intention ?? ''
-      if (years) plan.basic.yearsOfExperience = years
+      if (years) {
+        plan.basic.yearsOfExperience = years
+        plan.fieldVisibility.years = true
+      }
       continue
     }
     const photo = trimmed.match(/^!\[[^\]]*\]\(([^)]+)\)$/)
@@ -333,9 +439,35 @@ export function parseResumeMarkdown(md: string, current: ResumeData): MarkdownAp
       else plan.warnings.push('证件照只支持本机上传的 dataURL，外部图片链接已忽略')
       continue
     }
-    for (const token of trimmed.split('|')) parseContactToken(token, plan.basic, plan.warnings)
+    contactLines++
+    for (const token of trimmed.split(/[|｜]/)) parseContactToken(token, plan.basic, plan.warnings, contactCtx)
   }
   flushSection()
+
+  /* 栏目显隐：联系方式行用了「标签：」格式，或整行被删除时，MD 就是这份简历的完整清单——
+     与「删掉整个 ## 模块 = 隐藏模块」同一套语义：出现 -> 展示；曾展示但被删 -> 移除并清空（可撤销 / 重填还原）。
+     老格式（无标签的一行联系方式）保守处理，不主动删除任何栏目。 */
+  const contactsAuthoritative = contactCtx.labeled || contactLines === 0
+  if (contactsAuthoritative) {
+    for (const { basic, field } of CONTACT_LINE_FIELDS) {
+      if (contactCtx.seen.has(field)) {
+        plan.fieldVisibility[field] = true
+        continue
+      }
+      if (current.meta.fields[field] === false) continue
+      if (!current.basic[basic]) continue
+      plan.fieldVisibility[field] = false
+      ;(plan.basic as Record<string, unknown>)[basic] = ''
+      plan.warnings.push(`已移除「${FIELD_LABELS[field]}」栏目：内容已清空，可用顶栏撤销或在编辑区重新填写`)
+    }
+  }
+  if (headlineSeen && plan.fieldVisibility.years !== true && !contactCtx.seen.has('years')) {
+    if (current.meta.fields.years !== false && current.basic.yearsOfExperience) {
+      plan.fieldVisibility.years = false
+      plan.basic.yearsOfExperience = ''
+      plan.warnings.push('已移除「工作年限」栏目：内容已清空，可在标题行补回「｜ 年限」或撤销')
+    }
+  }
 
   if (!plan.basic.name && plan.basic.name !== '') plan.warnings.push('未找到「# 姓名」标题，姓名保持不变')
   if (!plan.sectionOrder.length) plan.warnings.push('未找到任何「## 模块」标题，内容未改动')

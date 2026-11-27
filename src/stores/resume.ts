@@ -630,7 +630,7 @@ export const useResumeStore = defineStore('resume', () => {
     return parsed
   }
 
-  /** MD 源码 -> 内容回写：排版设置保留，MD 里删掉的已渲染模块转为隐藏（可恢复） */
+  /** MD 源码 -> 内容回写：排版设置保留，MD 里删掉的模块转隐藏（可恢复），删掉的联系方式栏目同步移除 */
   function applyMarkdown(mdText: string) {
     const plan = parseResumeMarkdown(mdText, data.value)
     if (!plan.sectionOrder.length) throw new Error('未找到任何「## 模块」标题，无法应用')
@@ -647,6 +647,7 @@ export const useResumeStore = defineStore('resume', () => {
       if (plan.titles[key]) titles[key] = plan.titles[key]
       else if (present.has(key)) delete titles[key]
     }
+    const fields = { ...d.meta.fields, ...plan.fieldVisibility }
     data.value = {
       ...d,
       basic: { ...d.basic, ...plan.basic },
@@ -659,7 +660,7 @@ export const useResumeStore = defineStore('resume', () => {
       projects: plan.projects,
       awards: plan.awards,
       customSections: [...plan.customSections, ...d.customSections.filter((s) => !present.has(s.id))],
-      meta: { ...d.meta, sectionOrder: order, hidden: [...hidden], titles }
+      meta: { ...d.meta, sectionOrder: order, hidden: [...hidden], titles, fields }
     }
     return plan
   }

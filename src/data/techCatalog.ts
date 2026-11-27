@@ -134,6 +134,12 @@ export const TECH_ITEMS: TechItem[] = [
   { name: 'Scikit-learn', category: 'ai', subject: 'Scikit-learn 常用机器学习算法、交叉验证与模型评估' },
   { name: 'LangChain', category: 'ai', subject: 'LangChain 构建 RAG / Agent 应用，包括向量检索、工具调用与提示词编排' },
   { name: '大模型应用', category: 'ai', subject: 'LLM 应用开发，包括 Prompt 设计、向量数据库检索与服务编排', aliases: ['LLM', 'RAG'] },
+  { name: 'LangGraph', category: 'ai', subject: 'LangGraph 智能体编排：State/Node/Edge 图建模、状态持久化与流式输出、断点续跑处理长链路任务', aliases: ['LangGraph Agent'] },
+  { name: 'MCP', category: 'ai', subject: 'MCP 协议开发：MCP Server 的工具与资源封装、客户端接入与调用链路联调', aliases: ['Model Context Protocol', 'MCP Server'] },
+  { name: '提示词工程', category: 'ai', subject: '提示词设计与迭代：任务拆解、少样本与结构化输出约束、效果评测与回归' },
+  { name: '函数调用与工具编排', category: 'ai', subject: 'Function Calling / Tool Use：工具 Schema 设计、参数校验与失败重试、多工具协同与权限边界', aliases: ['Function Calling', 'Tool Calling', '工具调用'] },
+  { name: '向量检索', category: 'ai', subject: '向量检索全链路：嵌入模型选型、切分策略、混合检索与重排序，Milvus / FAISS 等向量库调优', aliases: ['Milvus', 'FAISS', '向量数据库'] },
+  { name: '多智能体协作', category: 'ai', subject: '多智能体系统：任务规划与分解、角色分工与 A2A 协作、幻觉抑制与 Human-in-the-Loop', aliases: ['Multi-Agent', '多Agent', '智能体开发'] },
   { name: 'Spark / Hive', category: 'ai', subject: 'Spark / Hive 离线数仓与大规模数据处理' },
   { name: '数据可视化', category: 'ai', subject: 'Tableau / Power BI 报表搭建与指标口径梳理', aliases: ['Tableau'] },
 

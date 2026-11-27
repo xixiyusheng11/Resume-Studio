@@ -32,6 +32,7 @@ const vars = computed(() => {
     '--rp-band-ink': bandInk,
     '--rp-band-muted': isDark(d.value.themeColor) ? mixHex('#ffffff', d.value.themeColor, 0.78) : d.value.mutedColor,
     '--rp-name-color': nameColor,
+    '--rp-photo-aspect': String(props.doc.photoAspect ?? 1),
     padding: isSide.value ? '0' : `${pad}mm`
   }
 })
@@ -135,7 +136,7 @@ function contactSegments(value: string): string[] {
         </div>
         <div class="rp-contact">
           <span v-for="c in doc.contacts" :key="c.label" class="rp-contact-item">
-            <span v-if="d.showContactLabels" class="rp-contact-label">{{ c.label }}</span>
+            <span v-if="c.showLabel" class="rp-contact-label">{{ c.label }}</span>
             <span class="rp-contact-value"><template v-for="(seg, k) in contactSegments(c.value)" :key="k">{{ seg }}<wbr /></template></span>
           </span>
         </div>
@@ -193,7 +194,7 @@ function contactSegments(value: string): string[] {
         </div>
         <div class="rp-contact">
           <span v-for="c in doc.contacts" :key="c.label" class="rp-contact-item">
-            <span v-if="d.showContactLabels" class="rp-contact-label">{{ c.label }}</span>
+            <span v-if="c.showLabel" class="rp-contact-label">{{ c.label }}</span>
             <span class="rp-contact-value"><template v-for="(seg, k) in contactSegments(c.value)" :key="k">{{ seg }}<wbr /></template></span>
           </span>
         </div>

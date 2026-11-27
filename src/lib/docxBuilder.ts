@@ -261,6 +261,7 @@ export async function buildDocxBlob(doc: ResumeDoc): Promise<Blob> {
 
   if (doc.photo) {
     const px = Math.round(d.photoSize * PX_PER_MM)
+    const ph = Math.round(px * (doc.photoShape === 'circle' ? 1 : doc.photoAspect || 1))
     const opts: IParagraphOptions = {
       alignment: d.photoPosition === 'header-left' ? AlignmentType.LEFT : AlignmentType.RIGHT,
       spacing: { after: 60 },
@@ -268,7 +269,7 @@ export async function buildDocxBlob(doc: ResumeDoc): Promise<Blob> {
         new ImageRun({
           type: imageFormatFromDataUrl(doc.photo),
           data: dataUrlToUint8Array(doc.photo),
-          transformation: { width: px, height: px }
+          transformation: { width: px, height: ph }
         } as never)
       ]
     }
@@ -314,8 +315,9 @@ export async function buildDocxBlob(doc: ResumeDoc): Promise<Blob> {
   }
 
   if (doc.contacts.length) {
-    const text = d.showContactLabels
-      ? doc.contacts.map((c) => `${c.label}：${c.value}`).join('  |  ')
+    const withLabels = doc.contacts.some((c) => c.showLabel)
+    const text = withLabels
+      ? doc.contacts.map((c) => (c.showLabel ? `${c.label}：${c.value}` : c.value)).join('  |  ')
       : doc.contactLine
     if (d.contactLayout === 'stacked') {
       for (const c of doc.contacts) {
@@ -323,7 +325,7 @@ export async function buildDocxBlob(doc: ResumeDoc): Promise<Blob> {
           new Paragraph({
             alignment: centered ? AlignmentType.CENTER : AlignmentType.LEFT,
             spacing: { after: 20 },
-            children: [run(ctx, d.showContactLabels ? `${c.label}：${c.value}` : c.value, { color: ctx.muted })]
+            children: [run(ctx, c.showLabel ? `${c.label}：${c.value}` : c.value, { color: ctx.muted })]
           })
         )
       }

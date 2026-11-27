@@ -89,6 +89,8 @@ export interface DesignTokens {
 
   contactLayout: ContactLayout
   showContactLabels: boolean
+  /** 总开关开启时，每个联系方式字段的「冒号前标签」是否单独展示 */
+  contactLabelFields: Record<ContactFieldKey, boolean>
   sectionNumbering: boolean
 
   /** 侧栏版式中放进侧栏的模块 key */
@@ -175,3 +177,11 @@ export const FIELD_LABELS: Record<FieldKey, string> = {
   years: '工作年限',
   photo: '证件照'
 }
+
+/** 联系方式行里可单独控制标签显隐的字段（受「联系方式带字段名」总开关约束） */
+export const CONTACT_FIELD_KEYS = ['phone', 'email', 'city', 'jobStatus', 'expectedSalary', 'website', 'github'] as const
+export type ContactFieldKey = (typeof CONTACT_FIELD_KEYS)[number]
+
+export const DEFAULT_CONTACT_LABEL_FIELDS: Record<ContactFieldKey, boolean> = Object.fromEntries(
+  CONTACT_FIELD_KEYS.map((k) => [k, true])
+) as Record<ContactFieldKey, boolean>

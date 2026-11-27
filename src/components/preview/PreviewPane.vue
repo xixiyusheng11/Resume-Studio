@@ -117,8 +117,18 @@ watch(
 )
 
 const mdSource = computed(() => buildMarkdown(store.doc))
-const mdHtml = computed(() => md.render(mdSource.value))
+const mdHtml = computed(() => keepSpaces(md.render(mdSource.value)))
 const plainText = computed(() => buildPlainText(store.doc))
+
+/**
+ * Markdown 渲染会把连续空格折叠成一个；把每段文本里第 2 个起的空格换成不换行空格，
+ * 浏览器就不会在排版时合并或断行，保证「MD 源码」页看到的就是用户敲的符号。
+ */
+function keepSpaces(html: string): string {
+  return html.replace(/>([^<>]*)</g, (m, seg: string) =>
+    /\S/.test(seg) ? '>' + seg.replace(/ {2,}/g, (run: string) => '\u00A0'.repeat(run.length - 1) + ' ') + '<' : m
+  )
+}
 
 /** null 表示草稿跟随当前简历；一旦用户动手编辑就固定为草稿文本 */
 const mdDraft = ref<string | null>(null)
@@ -286,8 +296,9 @@ function copyText() {
           @input="onMdInput"
         ></textarea>
         <p class="hint mt-2">
-          直接改源码后点「应用更改到简历」：姓名、联系方式与各模块内容会回写，模板和个性化排版保持不变；
-          删掉整个「## 模块」会把它隐藏，可在右侧控制区重新显示。
+          整份简历都能在这里改：姓名、带标签的联系方式（电话：… ｜ 邮箱：…）、各模块标题与正文、要点、技能分组与关键词，
+          空格与符号按你敲的原样保留显示。删掉「求职状态：…」这样的字段或整行联系方式，对应栏目会从简历移除；
+          重新写上即恢复展示。删掉整个「## 模块」会隐藏该模块，可在右侧控制区找回；应用后如需反悔，用顶栏撤销。
         </p>
       </div>
 

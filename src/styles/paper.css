@@ -126,7 +126,7 @@
 
 .rp-photo {
   width: var(--rp-photo-size);
-  height: var(--rp-photo-size);
+  height: calc(var(--rp-photo-size) * var(--rp-photo-aspect, 1));
   object-fit: cover;
   border-radius: 2px;
   flex: none;
@@ -139,6 +139,8 @@
 
 .rp-photo.is-circle {
   border-radius: 50%;
+  /* 圆形头像固定 1:1，不跟随证件照尺寸比例 */
+  height: var(--rp-photo-size);
 }
 
 /* 联系方式 */
@@ -515,6 +517,8 @@
 .rp-text {
   font-size: 0.98em;
   text-align: justify;
+  /* 用户在 MD 源码里敲的空格与换行按原样呈现（所见即所得） */
+  white-space: pre-wrap;
 }
 
 .rp-text + .rp-text {
@@ -533,6 +537,7 @@
   font-size: 0.95em;
   margin-top: 0.22em;
   break-inside: avoid;
+  white-space: pre-wrap;
 }
 
 .rp-bullet::before {
@@ -724,13 +729,14 @@
 .rp-side .rp-photo {
   width: min(100%, var(--rp-photo-size));
   height: auto;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 1 / var(--rp-photo-aspect, 1);
   margin-bottom: 0.8em;
   border-radius: 4px;
 }
 
 .rp-side .rp-photo.is-circle {
   width: min(78%, var(--rp-photo-size));
+  aspect-ratio: 1 / 1;
   border-radius: 50%;
 }
 

@@ -13,7 +13,7 @@ import { CAREER_INDEX } from '@/data/careers'
 import { buildDocument, SECTION_TITLES } from '@/lib/documentModel'
 import { exportJson, readFileText } from '@/lib/exporters'
 import { requestExport } from '@/lib/exportGate'
-import { FIELD_LABELS, type DesignGroup, type DesignTokens, type FieldKey } from '@/types/design'
+import { CONTACT_FIELD_KEYS, FIELD_LABELS, type ContactFieldKey, type DesignGroup, type DesignTokens, type FieldKey } from '@/types/design'
 import {
   BULLET_OPTIONS,
   CONTACT_OPTIONS,
@@ -38,6 +38,10 @@ defineEmits<{ collapse: [] }>()
 
 function set<K extends keyof DesignTokens>(key: K, value: DesignTokens[K]) {
   store.setDesignToken({ [key]: value } as Partial<DesignTokens>)
+}
+
+function setContactLabel(key: ContactFieldKey, on: boolean) {
+  set('contactLabelFields', { ...d.value.contactLabelFields, [key]: on })
 }
 
 /* ---------------- 模板库 ---------------- */
@@ -508,6 +512,16 @@ function resetAll() {
         <RailSwitch label="条目之间加分隔线" :model-value="d.entryRule" @update:model-value="(v: boolean) => set('entryRule', v)" />
         <RailSwitch label="教育 / 奖项双列排布" :model-value="d.compactGrid" @update:model-value="(v: boolean) => set('compactGrid', v)" />
         <RailSwitch label="联系方式带字段名" :model-value="d.showContactLabels" @update:model-value="(v: boolean) => set('showContactLabels', v)" />
+        <div v-if="d.showContactLabels" class="ctl-grid mt-1">
+          <RailSwitch
+            v-for="key in CONTACT_FIELD_KEYS"
+            :key="key"
+            :label="`${FIELD_LABELS[key]}标签`"
+            :model-value="d.contactLabelFields[key] !== false"
+            @update:model-value="(v: boolean) => setContactLabel(key, v)"
+          />
+        </div>
+        <p v-if="d.showContactLabels" class="hint mb-1">关闭某一项后，该栏只保留内容，不再显示冒号前的字段名。</p>
       </section>
 
       <!-- 05 证件照 -->

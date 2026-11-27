@@ -1,4 +1,5 @@
 import type { DesignPreset, DesignTokens, FontId, SavedPreset } from '@/types/design'
+import { CONTACT_FIELD_KEYS, DEFAULT_CONTACT_LABEL_FIELDS } from '@/types/design'
 import type { ResumeMeta } from '@/types/resume'
 import { isDark, mixHex, normalizeHex } from './color'
 
@@ -88,6 +89,7 @@ export const BASE_TOKENS: DesignTokens = {
   photoPosition: 'header-right',
   contactLayout: 'line',
   showContactLabels: false,
+  contactLabelFields: { ...DEFAULT_CONTACT_LABEL_FIELDS },
   sectionNumbering: false,
   sidebarSections: ['skills', 'education', 'awards']
 }
@@ -205,6 +207,8 @@ export function diffTokens(current: DesignTokens, base: DesignTokens): Partial<D
     const b = base[key]
     if (Array.isArray(a) && Array.isArray(b)) {
       if (a.join('|') !== b.join('|')) out[key] = [...a]
+    } else if (a && b && typeof a === 'object' && typeof b === 'object') {
+      if (JSON.stringify(a) !== JSON.stringify(b)) out[key] = a
     } else if (a !== b) {
       out[key] = a
     }
@@ -262,6 +266,17 @@ export function sanitizeOverrides(raw: unknown): Partial<DesignTokens> {
     const base = BASE_TOKENS[key]
     if (key === 'sidebarSections') {
       if (Array.isArray(value)) out[key] = value.filter((v): v is string => typeof v === 'string')
+      continue
+    }
+    if (key === 'contactLabelFields') {
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        const rec = value as Record<string, unknown>
+        const picked: Record<string, boolean> = {}
+        for (const f of CONTACT_FIELD_KEYS) {
+          if (typeof rec[f] === 'boolean') picked[f] = rec[f] as boolean
+        }
+        out[key] = { ...DEFAULT_CONTACT_LABEL_FIELDS, ...picked }
+      }
       continue
     }
     if (typeof base === 'boolean') {

@@ -3,6 +3,7 @@ import { buildDocument, groupTechs, SECTION_TITLES } from '@/lib/documentModel'
 import { buildMarkdown } from '@/lib/markdownBuilder'
 import { buildPlainText } from '@/lib/plainTextBuilder'
 import { createSampleResume } from '@/data/sampleResume'
+import { DEFAULT_CONTACT_LABEL_FIELDS, type DesignTokens } from '@/types/design'
 import { CAREERS } from '@/data/careers'
 import { findTech } from '@/data/techCatalog'
 import type { SectionKey } from '@/types/resume'
@@ -126,5 +127,32 @@ describe('章节顺序可持久化', () => {
     expect(fixed.meta.sectionOrder[0]).toBe('projects')
     expect(fixed.meta.sectionOrder).toContain('skills')
     expect(fixed.meta.sectionOrder.length).toBe(6)
+  })
+})
+
+describe('联系方式字段标签逐个显隐', () => {
+  const withTokens = (patch: Partial<DesignTokens>) =>
+    buildDocument({ ...resume, meta: { ...resume.meta, overrides: { ...resume.meta.overrides, ...patch } } })
+
+  it('总开关关闭时所有联系方式都不带标签', () => {
+    const doc = withTokens({ showContactLabels: false })
+    expect(doc.contacts.length).toBeGreaterThan(0)
+    expect(doc.contacts.every((c) => !c.showLabel)).toBe(true)
+  })
+
+  it('总开关开启时默认全部带标签', () => {
+    const doc = withTokens({ showContactLabels: true })
+    expect(doc.contacts.every((c) => c.showLabel)).toBe(true)
+  })
+
+  it('单独关闭某个字段只隐藏该字段标签，内容仍然保留', () => {
+    const doc = withTokens({
+      showContactLabels: true,
+      contactLabelFields: { ...DEFAULT_CONTACT_LABEL_FIELDS, phone: false }
+    })
+    const phone = doc.contacts.find((c) => c.label === '电话')
+    expect(phone?.showLabel).toBe(false)
+    expect(phone?.value).toBeTruthy()
+    expect(doc.contacts.filter((c) => c.label !== '电话').every((c) => c.showLabel)).toBe(true)
   })
 })

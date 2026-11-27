@@ -3,7 +3,8 @@ import { inflateRawSync } from 'node:zlib'
 import { createPinia, setActivePinia } from 'pinia'
 import { DESIGNS, DESIGN_GROUPS, DESIGN_INDEX, DEFAULT_DESIGN_ID, designsForCareer, getDesign } from '@/data/designs'
 import { CAREERS, CAREER_INDEX } from '@/data/careers'
-import { createSampleResume, SAMPLE_PERSONAS } from '@/data/sampleResume'
+import { createSampleResume, personaForCareer, SAMPLE_PERSONAS } from '@/data/sampleResume'
+import { findTech } from '@/data/techCatalog'
 import { buildDocument } from '@/lib/documentModel'
 import { buildMarkdown } from '@/lib/markdownBuilder'
 import { buildPlainText } from '@/lib/plainTextBuilder'
@@ -18,6 +19,7 @@ import {
   sanitizeOverrides
 } from '@/utils/design'
 import { useResumeStore } from '@/stores/resume'
+import { DEFAULT_CONTACT_LABEL_FIELDS } from '@/types/design'
 import type { ResumeData } from '@/types/resume'
 import { BUILTIN_SECTIONS } from '@/types/resume'
 
@@ -131,7 +133,7 @@ describe('模板库覆盖度', () => {
     }
   })
 
-  it('四个示例人格都带自定义模块，且模块出现在顺序里', () => {
+  it('所有示例人格都带自定义模块，且模块出现在顺序里', () => {
     for (const persona of SAMPLE_PERSONAS) {
       const sample = createSampleResume(persona.id)
       expect(sample.customSections.length, persona.id).toBeGreaterThan(0)
@@ -497,5 +499,51 @@ describe('撤销与持久化', () => {
     expect(store.data.careerId).toBe(design.careers.find((c) => c !== 'other' && CAREER_INDEX[c]))
     expect(store.data.techs.length).toBeGreaterThan(0)
     expect(store.data.skillLines.length).toBeGreaterThan(0)
+  })
+})
+
+describe('AI Agent 开发岗位', () => {
+  it('推荐技术全部能在目录中解析，示例人格与岗位互相对齐', () => {
+    const career = CAREER_INDEX['agent-dev']
+    expect(career, 'agent-dev 岗位应存在').toBeTruthy()
+    for (const name of career.recommendedTech) {
+      expect(findTech(name), name).toBeTruthy()
+    }
+    const sample = createSampleResume('agent')
+    expect(sample.careerId).toBe('agent-dev')
+    for (const tech of sample.techs) expect(findTech(tech.name), tech.name).toBeTruthy()
+    expect(personaForCareer('agent-dev')).toBe('agent')
+    const ids = designsForCareer('agent-dev').map((x) => x.id)
+    expect(ids).toContain('tech-ai')
+  })
+})
+
+describe('联系标签令牌 contactLabelFields', () => {  it('清洗时与默认值合并，非法输入整体丢弃', () => {
+    expect(sanitizeOverrides({ contactLabelFields: { phone: false, bogus: 'x' } }).contactLabelFields).toEqual({
+      ...DEFAULT_CONTACT_LABEL_FIELDS,
+      phone: false
+    })
+    expect(sanitizeOverrides({ contactLabelFields: ['phone'] })).toEqual({})
+    expect(sanitizeOverrides({ contactLabelFields: 'no' })).toEqual({})
+  })
+
+  it('差量只在真有改动时记录，等值不同引用不算改动', () => {
+    const base = presetTokens(DESIGN_INDEX[DEFAULT_DESIGN_ID])
+    const current = { ...base, contactLabelFields: { ...base.contactLabelFields, email: false } }
+    expect(Object.keys(diffTokens(current, base))).toEqual(['contactLabelFields'])
+    expect(Object.keys(diffTokens({ ...base, contactLabelFields: { ...base.contactLabelFields } }, base))).toEqual([])
+  })
+
+  it('保存的个性化标签设置在切换模板与重载后仍然生效', async () => {
+    const store = useResumeStore()
+    await store.hydrate()
+    store.loadSample()
+    store.setDesignToken({ showContactLabels: true, contactLabelFields: { ...DEFAULT_CONTACT_LABEL_FIELDS, github: false } })
+    expect(store.design.contactLabelFields.github).toBe(false)
+    const repo = await import('@/services/repository')
+    const restored = repo.normalizeResume(JSON.parse(JSON.stringify(store.data)))
+    expect(restored.meta.overrides.contactLabelFields?.github).toBe(false)
+    const doc = buildDocument(restored)
+    expect(doc.contacts.find((c) => c.label === 'GitHub')?.showLabel).toBe(false)
   })
 })

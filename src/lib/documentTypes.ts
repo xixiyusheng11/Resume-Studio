@@ -27,11 +27,13 @@ export interface ResumeDoc {
   /** 姓名首字（徽标页眉用） */
   initials: string
   headline: string
-  contacts: { label: string; value: string }[]
+  contacts: { label: string; value: string; showLabel: boolean }[]
   contactLine: string
   years: string
   photo: string | null
   photoShape: 'square' | 'rounded' | 'circle'
+  /** 证件照高宽比，用于纸张与导出保持一致裁剪 */
+  photoAspect: number
   summary: string
   sections: DocSection[]
   skillLines: string[]
