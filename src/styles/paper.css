@@ -448,6 +448,15 @@
 
 /* ---------- 条目 ---------- */
 
+/* 打印 / 另存 PDF 时，条目不被分页切断，章节标题不落单在页尾 */
+.rp-entry {
+  break-inside: avoid;
+}
+
+.rp-section-title {
+  break-after: avoid;
+}
+
 .rp-entry + .rp-entry {
   margin-top: var(--rp-entry-gap);
 }
@@ -523,6 +532,19 @@
 
 .rp-text + .rp-text {
   margin-top: 0.4em;
+}
+
+/* ---------- 中文断行 ----------
+   优先在顿号 / 标点后换行：课程、技能与要点列表不会被拦腰拆开，
+   也不留「式系统」这样的孤行；确实超长时才允许任意断，防止溢出。 */
+.rp-entry-text,
+.rp-text,
+.rp-bullet,
+.rp-tech-group-items,
+.rp-tech-inline {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 /* ---------- 要点符号 ---------- */

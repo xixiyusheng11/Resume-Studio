@@ -40,6 +40,7 @@ const DEGREES = ['高中/中专', '大专', '本科', '硕士', '博士']
       <el-form-item label="补充（绩点 / 排名 / 主修课程 / 奖学金）" class="!mb-0">
         <el-input v-model="row.detail" type="textarea" autosize placeholder="GPA 3.7/4.0（专业前 5%）；主修：操作系统、计算机网络、数据库原理" />
       </el-form-item>
+      <p class="hint mt-1">多门课程用顿号「、」分隔即可：排版时换行会落在顿号之后，课程名不会被拆开。</p>
     </div>
 
     <el-button size="small" @click="store.appendRow('educations')">
