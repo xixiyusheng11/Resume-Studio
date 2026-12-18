@@ -38,7 +38,8 @@ function period(start: string, end: string): string {
 function splitBullets(raw: string | string[] | undefined): string[] {
   if (!raw) return []
   const arr = Array.isArray(raw) ? raw : raw.split(/\r?\n/)
-  return arr.map((s) => s.trim()).filter(Boolean)
+  // 只剔除空白行：行首 / 行内 / 行尾的空格原样保留，与 MD 源码所见即所得
+  return arr.filter((s) => s.trim().length > 0)
 }
 
 /** 新增但未填写的空行不应该出现在简历里（也不该占一个章节） */

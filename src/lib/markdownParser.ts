@@ -120,7 +120,11 @@ function parseEntries(lines: string[], mode: 'first' | 'last' = 'last'): RawEntr
     }
     if (!cur) continue
     const trimmed = line.trim()
-    if (!trimmed) continue
+    if (!trimmed) {
+      // 正文段落之间的空行原样保留，多段描述在预览里也分段显示
+      if (textParts.length) textParts.push('')
+      continue
+    }
     if (trimmed.startsWith('**技术栈**：')) {
       const at = line.indexOf('**技术栈**：')
       cur.tags = backtickItems(line.slice(at + '**技术栈**：'.length))
@@ -379,7 +383,8 @@ export function parseResumeMarkdown(md: string, current: ResumeData): MarkdownAp
                 const ci = text.indexOf('：')
                 return {
                   id: uid('item'),
-                  title: ci > 0 ? text.slice(0, ci).trim() : '',
+                  // 标题 / 说明都不裁剪：行首缩进与冒号后的空格按原样保留
+                  title: ci > 0 ? text.slice(0, ci) : '',
                   subtitle: '',
                   period: '',
                   detail: ci > 0 ? text.slice(ci + 1) : text,

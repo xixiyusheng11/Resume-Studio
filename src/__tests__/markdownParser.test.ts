@@ -213,6 +213,70 @@ describe('MD 源码的空格与带标签联系方式', () => {
     expect(rebuilt).toContain('- 熟悉  Vue  与  TypeScript')
   })
 
+  it('要点行首空格、条目正文多空格与空行分段在文档模型和再次导出中原样保留', () => {
+    const store = useResumeStore()
+    store.importJson(JSON.stringify(createSampleResume()))
+    const md = [
+      '# 周四',
+      '',
+      '## 工作 / 实习经历',
+      '',
+      '### A 公司 · 后端  `[2020-01 – 至今]`',
+      '',
+      '-   负责  A 模块  与 B 模块',
+      '',
+      '## 项目经历',
+      '',
+      '### 调度平台 · 核心开发  `[2024-01 – 2024-06]`',
+      '',
+      '  第一段  描述',
+      '',
+      '第二段 说明',
+      '',
+      '**技术栈**：`Redis`',
+      '',
+      '- 成果  一',
+      '',
+      '## 教育背景',
+      '',
+      '### 某大学 · 本科 · 软件工程  `[2018-09 – 2022-06]`',
+      '',
+      '  GPA 3.7/4.0   专业前 5%',
+      '',
+      '## 证书清单',
+      '',
+      '-   软件设计师：  2023 年取得',
+      ''
+    ].join('\n')
+    store.applyMarkdown(md)
+
+    expect(store.data.experiences[0].bullets).toEqual(['  负责  A 模块  与 B 模块'])
+    expect(store.data.projects[0].description).toBe('  第一段  描述\n\n第二段 说明')
+    expect(store.data.educations[0].detail).toBe('  GPA 3.7/4.0   专业前 5%')
+
+    // 文档模型（预览 / 导出消费的同一份结构）不裁剪行首空格，保留正文空行
+    const doc = store.doc
+    expect(doc.sections.find((s) => s.key === 'experience')!.entries[0].bullets).toEqual(['  负责  A 模块  与 B 模块'])
+    expect(doc.sections.find((s) => s.key === 'projects')!.entries[0].text).toBe('  第一段  描述\n\n第二段 说明')
+    expect(doc.sections.find((s) => s.key === 'education')!.entries[0].text).toBe('  GPA 3.7/4.0   专业前 5%')
+    expect(doc.sections.find((s) => s.title === '证书清单')!.entries[0].text).toBe('  软件设计师：  2023 年取得')
+    expect(store.data.customSections.find((s) => s.title === '证书清单')?.items[0]).toMatchObject({
+      title: '  软件设计师',
+      detail: '  2023 年取得'
+    })
+
+    // 应用后重新生成的 MD 源码与输入一致，再次解析不丢空格 / 空行
+    const rebuilt = buildMarkdown(doc)
+    expect(rebuilt).toContain('-   负责  A 模块  与 B 模块')
+    expect(rebuilt).toContain('  第一段  描述\n\n第二段 说明')
+    expect(rebuilt).toContain('  GPA 3.7/4.0   专业前 5%')
+    expect(rebuilt).toContain('-   软件设计师：  2023 年取得')
+    const again = parseResumeMarkdown(rebuilt, store.data)
+    expect(again.experiences[0].bullets).toEqual(['  负责  A 模块  与 B 模块'])
+    expect(again.projects[0].description).toBe('  第一段  描述\n\n第二段 说明')
+    expect(again.educations[0].detail).toBe('  GPA 3.7/4.0   专业前 5%')
+  })
+
   it('求职状态不在预设选项内时原样写入并提醒', () => {
     const sample = createSampleResume()
     const plan = parseResumeMarkdown('# 赵六\n\n求职状态：看看机会\n\n## 自我评价\n\nx\n', sample)

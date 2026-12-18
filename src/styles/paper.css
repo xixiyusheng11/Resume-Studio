@@ -521,6 +521,8 @@
   margin-top: 0.3em;
   font-size: 0.95em;
   color: var(--rp-ink);
+  /* 与自我评价 / 要点一致：项目描述、教育补充里敲的空格与换行原样呈现 */
+  white-space: pre-wrap;
 }
 
 .rp-text {
